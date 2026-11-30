@@ -1,0 +1,7 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/n0" android:orderInCategory="0" android:title="Touchpad" android:icon="@android:drawable/ic_menu_compass"/>
+    <item android:id="@+id/n1" android:orderInCategory="1" android:title="Keys" android:icon="@android:drawable/ic_menu_edit"/>
+    <item android:id="@+id/n2" android:orderInCategory="2" android:title="Media" android:icon="@android:drawable/ic_media_play"/>
+    <item android:id="@+id/n3" android:orderInCategory="3" android:title="Screen" android:icon="@android:drawable/ic_menu_gallery"/>
+    <item android:id="@+id/n4" android:orderInCategory="4" android:title="More" android:icon="@android:drawable/ic_menu_more"/>
+</menu>

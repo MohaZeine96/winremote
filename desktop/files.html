@@ -1,0 +1,113 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Phone files</title>
+<style>
+:root{--bg:#0d1117;--panel:#161c26;--line:#252e3d;--text:#e8edf5;--dim:#8794a8;--acc:#4cc2ff}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;color:var(--text);font:500 14px "Segoe UI Variable","Segoe UI",system-ui,sans-serif;user-select:none;
+  background:radial-gradient(70% 40% at 90% -10%,#17324a,transparent 60%),var(--bg);padding:48px 22px 18px}
+.drag{position:fixed;top:0;left:0;right:0;height:38px;-webkit-app-region:drag}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{margin:0;font-size:22px}#path{color:var(--dim);margin-top:2px;max-width:640px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl;text-align:left}
+.pill{padding:6px 12px;border-radius:20px;background:var(--panel);border:1px solid var(--line);color:var(--dim)}.pill.on{color:#4ade80}
+.bar{display:flex;gap:8px;margin:16px 0 12px;flex-wrap:wrap}
+button{font:inherit;color:var(--text);background:#1c2433;border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.4;cursor:default}
+#nf{display:none;gap:8px}#nf.show{display:flex}
+#nf input{font:inherit;color:var(--text);background:#0f141c;border:1px solid var(--line);border-radius:12px;padding:9px 12px;user-select:text}
+#list{flex:1;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:6px}
+.row{display:grid;grid-template-columns:34px 1fr 90px 130px auto;gap:10px;align-items:center;padding:9px 12px;border-radius:12px}
+.row:hover{background:#1c2433}.row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.row .d{color:var(--dim);font-size:13px}
+.row button{padding:5px 10px;border-radius:9px;font-size:13px}.row .bad:hover:not(:disabled){border-color:#ff6b6b;color:#ff8a8a}
+.dev{display:flex;gap:14px;align-items:center;padding:14px 12px}.dev b{font-size:18px}
+.tilesview h3{margin:8px 12px 4px;font-size:14px;color:var(--dim);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;padding:4px 8px 12px}
+.tile{display:flex;gap:14px;align-items:center;padding:14px;border-radius:14px;cursor:pointer}.tile:hover{background:#1c2433}
+.tile .tx{flex:1;min-width:0}.tn{font-weight:650;margin-bottom:2px}.tile .vb{height:10px;border-radius:5px;margin:8px 0 6px}.tile .vb i{border-radius:5px}
+.tile button{margin-top:8px;font-size:12px;padding:4px 10px;border-radius:8px}
+.vb i.warn{background:#ff9f5a}.vb i.full{background:#ff6b6b}
+.vb{height:5px;border-radius:3px;background:#222b3a;margin-top:6px;overflow:hidden}.vb i{display:block;height:100%;background:var(--acc)}
+.empty{padding:40px;text-align:center;color:var(--dim)}
+#cap{display:flex;align-items:center;gap:12px;margin-top:10px;color:var(--dim);font-size:13px}#cap .track{width:220px;height:8px;border-radius:4px;background:#222b3a;overflow:hidden}#cap .track i{display:block;height:100%;background:var(--acc);transition:width .6s}
+#prog{margin-top:12px}#prog .t{color:var(--dim);margin-bottom:6px}.track{height:6px;border-radius:3px;background:#222b3a;overflow:hidden}.track i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#over{position:fixed;inset:0;border:3px dashed var(--acc);border-radius:18px;background:#4cc2ff14;display:none;place-items:center;font-size:20px;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#e8edf5;color:#0d1117;padding:9px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
+</style></head><body>
+<div class="drag"></div>
+<header><div><h1 id="h1">Phone files</h1><div id="path">&nbsp;</div></div><div class="pill" id="state">Checking…</div></header>
+<div id="cap" hidden><div class="track"><i></i></div><span></span></div>
+<div class="bar"><button id="up">↑ Up</button><button id="newb">＋ Folder</button><button id="upl">⬆ Upload to phone</button><button id="ref">⟳ Refresh</button><button id="web">🌐 Open in web browser</button>
+  <div id="nf"><input id="nfn" placeholder="Folder name" maxlength="100"><button id="nfok">Create</button></div></div>
+<div id="list"></div>
+<div id="prog" hidden><div class="t"></div><div class="track"><i></i></div></div>
+<div id="over">Drop files to upload to this folder</div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cur='',volRoot='',device='Phone',items=[],hide;
+const gbf=n=>n>=1e12?(n/1e12).toFixed(2)+' TB':n>=1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
+function toast(m){const t=$('#toast');t.textContent=m;t.className='show';setTimeout(()=>t.className='',2200)}
+const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
+function cap(r){
+  if(!r.path||!r.total){$('#cap').hidden=true;return}
+  const g=n=>n>=1e12?(n/1e12).toFixed(2)+' TB':(n/1e9).toFixed(1)+' GB',pct=Math.round((r.total-r.free)*100/r.total);
+  $('#cap').hidden=false;$('#cap i').style.width=pct+'%';$('#cap span').textContent=`Phone storage: ${g(r.free)} free of ${g(r.total)}`;
+}
+async function load(p){
+  const r=await pf.list(p===undefined?cur:p);
+  if(r.error){toast(r.error);return}
+  cur=r.path;volRoot=r.root||'';items=r.items;device=r.device||device;cap(r);
+  $('#h1').textContent=device;
+  $('#up').disabled=cur==='';
+  const L=$('#list');
+  if(cur===''){
+    const mounts=await pf.mounts();                                   // the phone's storages, shown like drives (like a phone connected by cable)
+    $('#path').textContent='Storage on this phone';
+    L.className='tilesview';
+    L.innerHTML=`<div class="dev"><img src="assets/phone.ico" width="56" height="56"><div><b>${esc(device)}</b><div class="d">Connected over Wi-Fi</div></div></div><h3>Devices and drives</h3><div class="tiles">`+items.map((it,i)=>{
+      const pct=it.total?Math.round((it.total-it.free)*100/it.total):0;
+      return `<div class="tile" data-i="${i}"><img src="assets/${it.removable?'sdcard':'phone'}.ico" width="52" height="52"><div class="tx"><div class="tn">${esc(it.name)}${mounts[it.name]?` <span class="d">· ${mounts[it.name]}\\${esc(it.name)}</span>`:''}</div>
+        <div class="vb"><i class="${pct>=95?'full':pct>=85?'warn':''}" style="width:${pct}%"></i></div>
+        <div class="d">${gbf(it.free)} free of ${gbf(it.total)}</div>${mounts[it.name]?`<button data-a="ex">Open in File Explorer</button> <button data-a="un">Eject phone</button>`:'<button data-a="ex">Open in File Explorer</button>'}</div></div>`}).join('')+'</div>';
+    return;
+  }
+  $('#path').textContent=(r.volume?r.volume+'  ›  ':'')+cur;
+  L.className='';
+  L.innerHTML=items.length?items.map((it,i)=>`<div class="row" data-i="${i}"><div>${it.dir?'📁':'📄'}</div><div class="n">${esc(it.name)}</div>
+    <div class="d">${it.dir?'':size(it.size)}</div><div class="d">${new Date(it.mtime).toLocaleDateString()}</div>
+    <div>${it.dir?'':'<button data-a="dl">Download</button> '}<button class="bad" data-a="rm">Delete</button></div></div>`).join(''):'<div class="empty">This folder is empty</div>';
+}
+$('#list').onclick=async e=>{
+  const tile=e.target.closest('.tile');
+  if(tile){const t=items[+tile.dataset.i];
+    const a=e.target.dataset.a;
+    if(a==='ex'){e.target.disabled=true;e.target.textContent='Connecting…';const r=await pf.mount(t.name,!!t.removable);if(r.error)alert(r.error);else toast(`Opened in drive ${r.letter}`);load('')}
+    else if(a==='un'){await pf.unmount(t.name);toast('Phone ejected');load('')}
+    else load(t.path);
+    return}
+  const row=e.target.closest('.row');if(!row)return;
+  const it=items[+row.dataset.i],a=e.target.dataset.a;
+  if(a==='dl'){const r=await pf.download(cur+'/'+it.name,it.name);if(r.error)toast(r.error);else if(r.saved)toast('Saved to '+r.saved)}
+  else if(a==='rm'){if(confirm(`Delete "${it.name}" from the phone?\nThis cannot be undone.`)){const r=await pf.del(cur+'/'+it.name);if(r.error)toast(r.error);load()}}
+  else if(e.target.closest('.n')&&it.dir)load(it.path||cur+'/'+it.name);
+};
+$('#up').onclick=()=>load(cur===volRoot?'':cur.slice(0,cur.lastIndexOf('/')));
+$('#ref').onclick=()=>load();
+$('#web').onclick=async()=>{const r=await pf.web();if(r&&r.error)toast(r.error)};
+$('#newb').onclick=()=>{$('#nf').classList.toggle('show');$('#nfn').focus()};
+async function mk(){if(cur===''){toast('Open a drive first');return}const n=$('#nfn').value.trim();if(!n)return;const r=await pf.mkdir(cur,n);if(r.error)toast(r.error);$('#nfn').value='';$('#nf').classList.remove('show');load()}
+$('#nfok').onclick=mk;$('#nfn').onkeydown=e=>{if(e.key==='Enter')mk()};
+async function up(paths){if(cur===''){toast('Open a drive first');return}const r=await pf.upload(cur,paths);if(r.error)toast(r.error);else if(r.ok)toast('Uploaded '+r.ok+(r.ok>1?' files':' file'));load()}
+$('#upl').onclick=()=>up([]);
+let depth=0;
+addEventListener('dragenter',e=>{e.preventDefault();depth++;$('#over').style.display='grid'});
+addEventListener('dragleave',()=>{if(--depth<=0){depth=0;$('#over').style.display='none'}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();depth=0;$('#over').style.display='none';const f=[...e.dataTransfer.files].map(x=>pf.pathFor(x));if(f.length)up(f)});
+pf.onProgress(({name,pct})=>{const p=$('#prog');p.hidden=false;p.querySelector('.t').textContent=`${name} · ${pct}%`;p.querySelector('i').style.width=pct+'%';clearTimeout(hide);if(pct>=100)hide=setTimeout(()=>p.hidden=true,1500)});
+function state(on){live=on;const s=$('#state');s.className='pill'+(on?' on':'');s.textContent=on?on+' connected':'Phone not sharing';document.title=on?on+' – files':'Phone files';if(on){device=on;$('#h1').textContent=on}['up','newb','upl','ref'].forEach(i=>$('#'+i).disabled=!on);if(on)load(cur);else $('#list').innerHTML='<div class="empty">Turn on "Let the PC browse this phone\'s files" in the phone app (More tab).</div>'}
+let live=false;
+setInterval(async()=>{if(!live||document.hidden)return;const r=await pf.list(cur);if(!r.error)cap(r)},4000);   // live capacity
+pf.phone().then(state);pf.onPhone(state);
+</script></body></html>

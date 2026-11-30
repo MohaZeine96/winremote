@@ -1,0 +1,20 @@
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+contextBridge.exposeInMainWorld('api', {
+  info: () => ipcRenderer.invoke('info'),
+  newPin: () => ipcRenderer.invoke('newpin'),
+  autostart: v => ipcRenderer.invoke('autostart', v),
+  setGpu: v => ipcRenderer.invoke('setgpu', v),
+  setFiles: v => ipcRenderer.invoke('setfiles', v),
+  cableStatus: () => ipcRenderer.invoke('cable:status'),
+  setCable: v => ipcRenderer.invoke('cable:set', v),
+  disks: () => ipcRenderer.invoke('disks'),
+  phoneVolumes: () => ipcRenderer.invoke('pf:volumes'),
+  openPhoneWeb: () => ipcRenderer.invoke('pf:browser'),
+  openPhone: () => ipcRenderer.invoke('pf:open'),
+  onPhone: cb => ipcRenderer.on('phone', (_, on) => cb(on)),
+  openInbox: () => ipcRenderer.invoke('openinbox'),
+  push: paths => ipcRenderer.invoke('push', paths),
+  pathFor: f => webUtils.getPathForFile(f),
+  onReceived: cb => ipcRenderer.on('received', (_, n) => cb(n)),
+  onClients: cb => ipcRenderer.on('clients', (_, n) => cb(n)),
+});

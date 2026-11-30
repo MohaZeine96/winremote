@@ -1,0 +1,38 @@
+{
+  "name": "windows-remote",
+  "version": "1.2.0",
+  "description": "Control this PC from your Android phone over Wi-Fi",
+  "author": "Windows Remote",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:shellext": "call ..\\shellext\\build.bat /nopause",
+    "build": "npm run build:shellext && electron-builder --win",
+    "dist": "npm run build"
+  },
+  "dependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.example.windowsremote",
+    "productName": "Windows Remote",
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/@nut-tree-fork/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    }
+  }
+}

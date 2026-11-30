@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Windows Remote</title>
+<style>
+:root{--bg:#0d1117;--panel:#161c26;--line:#252e3d;--text:#e8edf5;--dim:#8794a8;--acc:#4cc2ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--text);font:500 14px "Segoe UI Variable","Segoe UI",system-ui,sans-serif;user-select:none;
+  background:radial-gradient(80% 50% at 85% -5%,#17324a 0%,transparent 60%),var(--bg);padding:52px 24px 24px;display:flex;flex-direction:column;gap:16px}
+.drag{position:fixed;top:0;left:0;right:0;height:38px;-webkit-app-region:drag}
+.hero{display:flex;align-items:center;gap:16px;padding:20px;border-radius:22px;background:linear-gradient(135deg,#1a2a3d,#161c26);border:1px solid var(--line)}
+.dot{width:14px;height:14px;border-radius:50%;background:#5b6578;flex:none}
+.on .dot{background:#4ade80;box-shadow:0 0 0 0 #4ade8088;animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 12px #4ade8000}100%{box-shadow:0 0 0 0 #4ade8000}}
+.hero h1{margin:0;font-size:22px;font-weight:650}.hero p{margin:2px 0 0;color:var(--dim)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+.lab{color:var(--dim);font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;margin-bottom:12px}
+.addr{display:flex;justify-content:space-between;align-items:center;width:100%;font:inherit;font-size:17px;color:var(--text);background:#0f141c;border:1px solid var(--line);border-radius:14px;padding:13px 16px;margin-top:8px;cursor:pointer;transition:.15s}
+.addr:first-of-type{margin-top:0}.addr:hover{border-color:var(--acc);transform:translateY(-1px)}.addr small{color:var(--dim)}
+.pinrow{display:flex;gap:8px}.pinrow span{flex:1;text-align:center;font-size:28px;font-weight:650;color:var(--acc);background:#0f141c;border:1px solid var(--line);border-radius:12px;padding:10px 0;font-variant-numeric:tabular-nums}
+.head{display:flex;justify-content:space-between;align-items:center}
+.ghost{font:inherit;color:var(--acc);background:none;border:1px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer;margin-bottom:12px}.ghost:hover{border-color:var(--acc)}
+.set{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 0}.set+.set{border-top:1px solid var(--line);margin-top:10px;padding-top:16px}
+.set small{display:block;color:var(--dim);font-weight:400;margin-top:2px;max-width:290px}
+.sw{appearance:none;width:44px;height:26px;border-radius:13px;background:#2a3445;position:relative;cursor:pointer;transition:.2s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw:checked{background:var(--acc)}.sw:checked::after{left:21px;background:#04202e}
+.disk{margin-top:14px}.disk:first-of-type{margin-top:0}
+.disk .r{display:flex;justify-content:space-between;margin-bottom:6px}.disk .r b{font-weight:650}.disk .r span{color:var(--dim)}
+.track{height:8px;border-radius:4px;background:#222b3a;overflow:hidden}.track i{display:block;height:100%;border-radius:4px;background:var(--acc);transition:width .6s}
+.track i.warn{background:#ff9f5a}.track i.full{background:#ff6b6b}
+.ghost:disabled{opacity:.4;cursor:default}.ghost:disabled:hover{border-color:var(--line)}
+.dz{border:1.5px dashed #34425a;border-radius:16px;padding:22px 12px;text-align:center;color:var(--dim);cursor:pointer;transition:.15s;line-height:1.5}
+.dz small{color:#5e6b80}.dz:hover,.dz.over{border-color:var(--acc);color:var(--text);background:#4cc2ff10}
+html{overflow-y:auto}::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#2a3445;border-radius:4px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:#e8edf5;color:#0d1117;padding:9px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="drag"></div>
+<div class="hero" id="hero"><div class="dot"></div><div><h1 id="t1">Ready to connect</h1><p id="t2">Open the app on your phone</p></div></div>
+<div class="card"><div class="lab">Your PC's address</div><div id="addrs"></div></div>
+<div class="card"><div class="head"><div class="lab">PIN</div><button class="ghost" id="np">New PIN</button></div><div class="pinrow" id="pin"></div></div>
+<div class="card">
+  <div class="set"><div>Use GPU encoding<small>Smoother screen sharing with less CPU. Falls back automatically if unsupported.</small></div><input type="checkbox" class="sw" id="gpu" aria-label="Use GPU encoding"></div>
+  <div class="set"><div>Start with Windows</div><input type="checkbox" class="sw" id="as" aria-label="Start with Windows"></div>
+</div>
+<div class="card"><div class="lab">Storage</div><div id="disks"><span style="color:var(--dim)">Reading drives…</span></div></div>
+<div class="card" id="phcard" style="display:none"><div class="lab" id="phlab">Phone storage</div><div id="phdisks"></div></div>
+<div class="card">
+  <div class="head"><div class="lab">Files</div><button class="ghost" id="inbox">Open received files</button></div>
+  <div class="dz" id="dz">Drop files here to send them to your phone<br><small>or click to choose files</small></div>
+  <div class="set"><div>Data cable<small id="dcst">Shows your phone in This PC like a USB data cable: the phone, plus Internal storage and SD card as drives with capacity bars.</small></div><input type="checkbox" class="sw" id="dcable" aria-label="Data cable"></div>
+  <div class="set"><div>Phone files<small id="phst">Turn on "Let the PC browse this phone's files" in the phone app (More tab).</small></div><div style="display:flex;gap:8px"><button class="ghost" id="phopen" style="margin:0" disabled>Browse</button><button class="ghost" id="phweb" style="margin:0" disabled>In web browser</button></div></div>
+  <div class="set"><div>Allow file access<small>Lets your phone browse, download and upload files on this PC.</small></div><input type="checkbox" class="sw" id="files" aria-label="Allow file access"></div>
+</div>
+<div id="toast">Copied</div>
+<script>
+const $=s=>document.querySelector(s);
+const showPin=p=>$('#pin').innerHTML=[...p].map(c=>`<span>${c}</span>`).join('');
+const show=n=>{$('#hero').className='hero'+(n?' on':'');$('#t1').textContent=n?'Connected':'Ready to connect';$('#t2').textContent=n?`${n} device${n>1?'s':''} controlling this PC`:'Open the app on your phone'};
+function toast(m){const t=$('#toast');t.textContent=m;t.className='show';setTimeout(()=>t.className='',1400)}
+(async()=>{
+  const i=await api.info();
+  showPin(i.pin);$('#as').checked=i.autostart;$('#gpu').checked=i.gpu;show(i.clients);
+  $('#addrs').innerHTML=i.ips.map(ip=>`<button class="addr">${ip}<small>Copy</small></button>`).join('')||'<span style="color:var(--dim)">No Wi-Fi network found</span>';
+  document.querySelectorAll('.addr').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.firstChild.textContent);toast('Address copied')});
+  $('#np').onclick=async()=>{showPin(await api.newPin());toast('New PIN created')};
+  $('#gpu').onchange=e=>api.setGpu(e.target.checked);
+  $('#as').onchange=e=>api.autostart(e.target.checked);
+  const ph=on=>{$('#phopen').disabled=!on;$('#phweb').disabled=!on;$('#phcard').style.display=on?'':'none';if(on)pv();$('#phst').textContent=on?`${on} is sharing its files.`:'Turn on "Let the PC browse this phone\'s files" in the phone app (More tab).'};
+  let phoneOn=i.phone;
+  const dc=async()=>{const r=await api.cableStatus();$('#dcable').checked=r.on;
+    $('#dcst').textContent=r.native?'Your phone is in This PC. Open it to see Internal storage and SD card, each with its own capacity bar.':r.letter?`Your phone is drive ${r.letter} in This PC. Internal storage and SD card appear next to it as their own drives.`:r.on?'Waiting for your phone. The drive appears as soon as it connects and shares its files.':'Shows your phone in This PC like a USB data cable: the phone, plus Internal storage and SD card as drives with capacity bars.'};
+  ph(i.phone);api.onPhone(on=>{phoneOn=on;ph(on);setTimeout(dc,3000)});
+  $('#dcable').onchange=async e=>{const c=e.target;c.disabled=true;const r=await api.setCable(c.checked);if(r&&r.error)alert(r.error);c.disabled=false;dc()};
+  dc();$('#phopen').onclick=()=>api.openPhone();$('#phweb').onclick=async()=>{const r=await api.openPhoneWeb();if(r&&r.error)alert(r.error)};
+  async function pv(){                                    // the phone's drives (internal storage, SD card...) with live capacity
+    if(document.hidden||!phoneOn)return;
+    const r=await api.phoneVolumes();if(!r||!r.items)return;
+    const f=n=>n>=1e12?(n/1e12).toFixed(2)+' TB':n>=1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
+    const e=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+    $('#phlab').textContent='Phone storage · '+(r.device||'Phone');
+    $('#phdisks').innerHTML=r.items.map(x=>{const pct=x.total?Math.round((x.total-x.free)*100/x.total):0;
+      return `<div class="disk"><div class="r"><b>${x.removable?'🔌 ':''}${e(x.name)}</b><span>${f(x.free)} free of ${f(x.total)}</span></div><div class="track"><i class="${pct>=95?'full':pct>=85?'warn':''}" style="width:${pct}%"></i></div></div>`}).join('');
+  }
+  setInterval(pv,4000);
+  $('#files').checked=i.files;
+  $('#files').onchange=e=>api.setFiles(e.target.checked);
+  $('#inbox').onclick=()=>api.openInbox();
+  api.onReceived(n=>toast('Received '+n));
+  const sent=n=>{ if(n>0)toast(`Sent ${n} file${n>1?'s':''} to your phone`); else if(n===-1)toast('Connect your phone first'); else if(n===-2)toast('Turn on file access first'); };
+  const dz=$('#dz');
+  dz.onclick=async()=>sent(await api.push([]));
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};
+  dz.ondragleave=()=>dz.classList.remove('over');
+  dz.ondrop=async e=>{e.preventDefault();dz.classList.remove('over');sent(await api.push([...e.dataTransfer.files].map(f=>api.pathFor(f))))};
+  const gb=n=>n>=1e12?(n/1e12).toFixed(2)+' TB':n>=1e9?(n/1e9).toFixed(1)+' GB':(n/1e6).toFixed(0)+' MB';
+  async function disks(){
+    if(document.hidden)return;
+    try{const d=await api.disks();
+      $('#disks').innerHTML=d.map(x=>{const used=x.total-x.free,pct=Math.round(used*100/x.total);
+        return `<div class="disk"><div class="r"><b>${x.name}</b><span>${gb(x.free)} free of ${gb(x.total)}</span></div><div class="track"><i class="${pct>=95?'full':pct>=85?'warn':''}" style="width:${pct}%"></i></div></div>`}).join('')||'<span style="color:var(--dim)">No drives found</span>'}catch{}
+  }
+  disks();setInterval(disks,3000);
+  api.onClients(show);
+})();
+</script></body></html>

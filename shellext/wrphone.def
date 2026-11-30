@@ -1,0 +1,7 @@
+LIBRARY wrphone
+EXPORTS
+  DllGetClassObject   PRIVATE
+  DllCanUnloadNow     PRIVATE
+  DllRegisterServer   PRIVATE
+  DllUnregisterServer PRIVATE
+  WrNotify

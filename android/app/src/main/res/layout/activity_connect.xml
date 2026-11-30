@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="22dp" android:fitsSystemWindows="true">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Windows Remote" android:textSize="30sp" android:textStyle="bold" android:textColor="#E8EDF5"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pick a PC on your Wi-Fi" android:textColor="#8794A8" android:layout_marginTop="2dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:layout_marginTop="20dp" android:layout_marginBottom="6dp">
+        <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#8794A8"/>
+        <Button android:id="@+id/rescan" style="@style/Widget.Material3.Button.TonalButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Rescan"/>
+    </LinearLayout>
+    <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:indeterminate="true" android:layout_marginBottom="12dp" app:trackCornerRadius="4dp"/>
+    <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:divider="@android:color/transparent" android:dividerHeight="10dp" android:scrollbars="none"/>
+    <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:padding="24dp" android:textColor="#8794A8"
+        android:text="Open Windows Remote on your PC. Both devices must be on the same Wi-Fi. You can also add a PC by its address."/>
+    <TextView android:id="@+id/err" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="24dp" android:textColor="#FF6B6B"/>
+    <Button android:id="@+id/manual" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="56dp" android:text="Add PC by address"/>
+</LinearLayout>

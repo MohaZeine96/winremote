@@ -1,0 +1,37 @@
+# Node / Electron
+node_modules/
+desktop/dist/
+desktop/bin/*.dll
+desktop/bin/*.exp
+desktop/bin/*.lib
+desktop/bin/*.pdb
+
+# Android / Gradle
+android/.gradle/
+android/.idea/
+android/local.properties
+android/build/
+android/app/build/
+android/app/release/
+*.apk
+*.aab
+
+# C++ build leftovers
+*.obj
+*.pdb
+*.exp
+*.ilk
+*.tlog
+*.idb
+
+# Logs and temporary files
+*.log
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+
+# IDE / OS
+.vs/
+.DS_Store
+*.zip
